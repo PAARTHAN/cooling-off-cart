@@ -4,79 +4,120 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cooling-Off Cart: Real Deal Meter</title>
-<meta name="description" content="Know if a Black Friday price is a real deal, and slow down before you overspend.">
+<meta name="description" content="A Black Friday shop that tells you whether each deal is real, and slows you down before you overspend.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header>
-  <h1>Cooling-Off Cart <span>Real Deal Meter</span></h1>
-  <p>Know if a Black Friday price is real, and slow down before you overspend.</p>
+<div class="strip">Black Friday, honestly: every price is checked against the last 90 days.</div>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#" aria-label="Cooling-Off Cart home"><span class="logo">❄</span><span>Cooling-Off <b>Cart</b></span></a>
+    <div class="search"><input id="search" type="search" placeholder="Search products" aria-label="Search products"></div>
+    <button id="budgetPill" class="pill" type="button" aria-label="Open cart to change budget"></button>
+    <button id="cartBtn" class="cartbtn" type="button" aria-label="Open cart">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19.5" r="1.4" fill="currentColor"/><circle cx="17" cy="19.5" r="1.4" fill="currentColor"/></svg>
+      <span>Cart</span><span id="cartCount" class="count">0</span>
+    </button>
+  </div>
 </header>
 
-<main>
-  <div class="col">
-    <section class="card">
-      <h2>1. Set your budget</h2>
-      <label for="budget">Black Friday budget (€)</label>
-      <input id="budget" type="number" inputmode="decimal" min="0" step="1">
-      <label class="toggle"><input id="demoSpeed" type="checkbox"> Demo speed (cooling-off lasts 10 seconds instead of 10 minutes)</label>
-    </section>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Black Friday 2026</p>
+      <h1>Is that deal real?</h1>
+      <p>We compare today's price with the price 30 days ago and the 90-day low, so you can tell a real deal from a dressed-up one. Set a budget and we will make you pause before you blow it.</p>
+    </div>
+    <div class="legend">
+      <span class="verdict v-real">Real deal</span><span>at or below the 90-day low</span>
+      <span class="verdict v-good">Good deal</span><span>cheaper than 30 days ago</span>
+      <span class="verdict v-not">Not a deal</span><span>same or higher than 30 days ago</span>
+    </div>
+  </section>
 
-    <section class="card">
-      <h2>2. Check the deals</h2>
-      <p class="muted" id="dataSource"></p>
-      <div id="products" aria-live="polite"></div>
+  <div class="toolbar">
+    <div class="chips" id="filters" role="group" aria-label="Filter by verdict">
+      <button class="chip on" data-f="all" type="button">All</button>
+      <button class="chip" data-f="real" type="button">Real deals</button>
+      <button class="chip" data-f="good" type="button">Good deals</button>
+      <button class="chip" data-f="not" type="button">Not a deal</button>
+    </div>
+    <label class="sort">Sort
+      <select id="sort">
+        <option value="best">Best deals first</option>
+        <option value="low">Price: low to high</option>
+        <option value="high">Price: high to low</option>
+      </select>
+    </label>
+  </div>
+  <p class="muted" id="dataSource"></p>
+  <div id="products" class="grid" aria-live="polite"></div>
 
-      <details>
-        <summary>Add an item by hand</summary>
-        <form id="manualForm">
-          <label for="mName">Item name</label>
-          <input id="mName" type="text" placeholder="e.g. Desk lamp" required>
-          <div class="row">
-            <div><label for="mBf">Black Friday price (€)</label><input id="mBf" type="number" inputmode="decimal" min="0" step="0.01" required></div>
-            <div><label for="m30">Price 30 days ago</label><input id="m30" type="number" inputmode="decimal" min="0" step="0.01" placeholder="optional"></div>
-            <div><label for="mLow">90-day low</label><input id="mLow" type="number" inputmode="decimal" min="0" step="0.01" placeholder="optional"></div>
-          </div>
-          <p class="muted" id="manualPreview"></p>
-          <button type="submit">Add to cart</button>
-        </form>
-      </details>
-
-      <details>
-        <summary>Load your own price history (CSV)</summary>
-        <p class="muted">Columns: <code>product,date,price</code> with dates as <code>YYYY-MM-DD</code>. The file stays in your browser. Nothing is uploaded.</p>
-        <input id="csvFile" type="file" accept=".csv,text/csv">
+  <section class="tools">
+    <h2>Check a price yourself</h2>
+    <div class="toolgrid">
+      <form id="manualForm" class="panel">
+        <h3>Add an item by hand</h3>
+        <label for="mName">Item name</label>
+        <input id="mName" type="text" placeholder="e.g. Desk lamp" required>
+        <div class="row">
+          <div><label for="mBf">Black Friday price (€)</label><input id="mBf" type="number" inputmode="decimal" min="0" step="0.01" required></div>
+          <div><label for="m30">Price 30 days ago</label><input id="m30" type="number" inputmode="decimal" min="0" step="0.01" placeholder="optional"></div>
+          <div><label for="mLow">90-day low</label><input id="mLow" type="number" inputmode="decimal" min="0" step="0.01" placeholder="optional"></div>
+        </div>
+        <p class="muted" id="manualPreview"></p>
+        <button class="btn" type="submit">Add to cart</button>
+      </form>
+      <div class="panel">
+        <h3>Load your own price history</h3>
+        <p class="muted">A CSV with columns <code>product,date,price</code> and dates as <code>YYYY-MM-DD</code>. The file stays in your browser. Nothing is uploaded.</p>
+        <input id="csvFile" type="file" accept=".csv,text/csv" aria-label="Price history CSV file">
         <div class="actions">
           <a class="btn ghost" href="data/prices.csv" download>Download sample CSV</a>
-          <button id="resetData" class="ghost" type="button">Back to sample data</button>
+          <button id="resetData" class="btn ghost" type="button">Back to sample data</button>
         </div>
         <p class="muted" id="csvMsg" role="status"></p>
-      </details>
-    </section>
-  </div>
-
-  <section class="card cart" id="cart">
-    <h2>3. Your cart</h2>
-    <div class="big" id="total">€0.00</div>
-    <div class="meter" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" id="meter"><div id="meterFill"></div></div>
-    <div class="stats">
-      <div><span>Budget</span><b id="sBudget"></b></div>
-      <div><span>Left</span><b id="sLeft"></b></div>
-      <div><span>Over</span><b id="sOver"></b></div>
+      </div>
     </div>
-    <div id="coolingBox" aria-live="polite"></div>
-    <div id="items"></div>
-    <p class="muted" id="headsUp"></p>
-    <div class="actions">
-      <button id="buyBtn" disabled>Check out</button>
-      <button id="clearBtn" class="ghost">Clear cart</button>
-    </div>
-    <div id="buyMsg" class="done" role="status" hidden></div>
   </section>
 </main>
 
-<a href="#cart" id="miniBar" class="minibar" hidden></a>
-<footer>Demo with fictional sample prices. Checkout is simulated and no payment is taken. Cart and budget are saved only in this browser.</footer>
+<footer class="wrap">Demo shop with fictional sample prices. Checkout is simulated and no payment is taken. Your cart and budget are saved only in this browser.</footer>
+
+<button id="miniBar" class="minibar" type="button" hidden></button>
+
+<div id="scrim" class="scrim" hidden></div>
+<aside id="drawer" class="drawer" aria-label="Your cart" aria-hidden="true">
+  <div class="dhead">
+    <h2>Your cart</h2>
+    <button id="closeCart" class="icon" type="button" aria-label="Close cart">✕</button>
+  </div>
+  <div class="dbody">
+    <div class="budgetbox">
+      <div class="brow">
+        <label for="budget">Your budget (€)</label>
+        <input id="budget" type="number" inputmode="decimal" min="0" step="1">
+      </div>
+      <div class="meter" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" id="meter"><div id="meterFill"></div></div>
+      <div class="stats">
+        <div><span>Cart total</span><b id="total">€0.00</b></div>
+        <div><span>Left</span><b id="sLeft"></b></div>
+        <div><span>Over budget</span><b id="sOver"></b></div>
+      </div>
+    </div>
+    <div id="coolingBox" aria-live="polite"></div>
+    <div id="buyMsg" class="done" role="status" hidden></div>
+    <div id="items"></div>
+    <p class="headsup" id="headsUp" hidden></p>
+  </div>
+  <div class="dfoot">
+    <label class="toggle"><input id="demoSpeed" type="checkbox"> Demo speed: cooling-off lasts 10 seconds, not 10 minutes</label>
+    <div class="sumrow"><span>Total</span><b id="total2">€0.00</b></div>
+    <button id="buyBtn" class="btn big" disabled>Check out</button>
+    <button id="clearBtn" class="link" type="button">Clear cart</button>
+  </div>
+</aside>
+<div id="toast" class="toast" role="status" hidden></div>
 <script type="module" src="src/app.js"></script>
 </body>
 </html>

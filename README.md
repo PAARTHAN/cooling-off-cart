@@ -65,27 +65,27 @@ The app starts with `data/prices.csv`, which holds **fictional sample prices** f
 
 ## Demo steps (3 minutes)
 
-1. Open the app. Point out the verdict chips: the headphones are "Not a deal" (€149 now, €129 a month ago), the winter jacket is a "Real deal".
-2. Budget is €200. Tick **Demo speed**.
-3. Add the **Winter jacket** (€85): bar is green, €115 left.
-4. Add the **Bluetooth speaker** and **Running shoes**: bar turns amber at €198.99.
-5. Add the **Espresso machine**: bar turns red, "Over budget by €297.99", checkout locks with a 10-second countdown.
+1. Open the shop. Each product card shows a verdict badge, the change against last month, and a 90-day price line. Tap the **Not a deal** filter: the headphones are €149 today but were €129 a month ago.
+2. Open the cart (top right). The budget is €200. Tick **Demo speed**, then close the cart.
+3. Add the **Winter jacket** (€85, a real deal): the header shows "€115.00 left of €200.00".
+4. Add the **Bluetooth speaker** and **Running shoes**: the budget pill turns amber at €198.99.
+5. Add the **Espresso machine**: the cart opens by itself, the bar turns red, "Over budget by €297.99", and checkout locks with a 10-second countdown.
 6. **Refresh the page** while it counts down: cart, budget and timer are all still there.
 7. When the timer ends the warning goes away and checkout unlocks. Remove the espresso machine instead (it is "Not a deal") and the bar goes back under budget.
-8. Press **Check out**: simulated confirmation with the total.
-9. Optional: open "Add an item by hand", enter a price with no history and show "No price history: check it yourself."
+8. Press **Check out**: a simulated order confirmation with the total.
+9. Optional: scroll to "Check a price yourself", add an item by hand with no history and show "No price history: check it yourself.", or load your own CSV.
 
 ## Project layout
 
 ```
-index.html         UI shell
+index.html         shop page and cart drawer
 styles.css         mobile-first styles
 src/verdict.js     verdict rules (pure, tested)
 src/timer.js       cooling-off timer state machine (pure, tested)
 src/csv.js         CSV parser and price-history summary (pure, tested)
 src/budget.js      cart total and budget maths (pure, tested)
 src/storage.js     localStorage wrapper
-src/app.js         DOM wiring
+src/app.js         DOM wiring (product grid, filters, cart, checkout)
 data/prices.csv    sample price history
 tests/             node:test unit tests
 ```
