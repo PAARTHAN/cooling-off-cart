@@ -17,8 +17,11 @@ Built for Codex Community Night Dublin (27 Nov 2026). Theme: Black Friday. Track
 
 2. **Budget meter.** Set a budget and see the cart total, how much is left and the amount over, with a green / amber / red progress bar.
 3. **Cooling-off timer.** When the cart goes over budget a 10-minute countdown starts and checkout is locked until it ends. A demo-speed switch shortens it to 10 seconds. When the timer finishes the over-budget warning goes away and checkout unlocks. Dropping back under budget resets it.
-4. **Impulse check.** Before adding anything that is not a deal, has no price history, or would push the cart over budget, the shop stops and asks why you want it: planned, the discount caught your eye, fear of it selling out, or mood. It shows the honest numbers, reflects your answer back, and offers "Leave it and keep €X". Impulse adds are tagged in the cart, the cooling-off screen asks how you are feeling and suggests what to drop first, and a running "kept by pausing" total rewards walking away.
-5. **Simulated checkout.** Shows a confirmation with the total. No payment is processed.
+4. **A plan before you shop.** On first visit the shop asks what the budget is for (the occasion), how much it is, and what you actually want to buy. Products on your list are marked, and anything off the list gets an impulse check.
+5. **Impulse check.** Before adding anything that is off your list, not a deal, has no price history, or would push the cart over budget, the shop stops and asks why you want it: planned, the discount caught your eye, fear of it selling out, or mood. It shows the honest numbers, reflects your answer back, and offers "Leave it and keep €X".
+6. **Think-again lock.** If you add an impulse item anyway, checkout locks for 5 minutes (10 seconds at demo speed) with "Think again before you spend". The lock screen asks how you are feeling and points at the impulse items as the first thing to drop. A running "kept by pausing" total rewards walking away.
+7. **Product pages.** Tap a product for its price chart, the lowest price on record with the date and the retail occasion it fell in (for example "the end-of-summer clearance"), and how buyers felt afterwards: planned, impulse and glad, or impulse and regret, with reviews. The reviews are fictional samples and are labelled as such.
+8. **Simulated checkout.** Shows a confirmation with the total. No payment is processed.
 
 The cart, budget, timer and any CSV you load are kept in `localStorage`, so they survive a refresh. Nothing leaves the browser: there is no backend, no tracking and no API key.
 
@@ -27,7 +30,7 @@ The cart, budget, timer and any CSV you load are kept in `localStorage`, so they
 Needs Node 20 or newer (only for the tests and the local server; the app itself has no dependencies and no build step).
 
 ```bash
-npm test     # 36 unit tests with node:test
+npm test     # 43 unit tests with node:test
 npm start    # serves the app on http://localhost:5173
 ```
 
@@ -62,19 +65,21 @@ How the three numbers are derived (Black Friday is 2026-11-27, see `BLACK_FRIDAY
 - **Price 30 days ago:** the latest row on or before 28 Oct 2026.
 - **90-day low:** the lowest price in the 90 days before Black Friday, not counting Black Friday itself.
 
-The app starts with `data/prices.csv`, which holds **fictional sample prices** for 9 products. Use "Load your own price history (CSV)" to replace it with your own file, or "Add an item by hand" to type in a single price. The app never scrapes shop sites.
+The app starts with `data/prices.csv`, which holds **fictional sample prices** for 9 products. Use "Price data: use your own CSV" at the bottom of the page to replace it with your own file. The app never scrapes shop sites.
 
 ## Demo steps (3 minutes)
 
-1. Open the shop. Each product card shows a verdict badge, the change against last month, and a 90-day price line. Tap the **Not a deal** filter: the headphones are €149 today but were €129 a month ago.
-2. Open the cart (top right). The budget is €200. Tick **Demo speed**, then close the cart.
-3. Add the **Winter jacket** (€85, a real deal that fits the budget): it goes straight in and the header shows "€115.00 left of €200.00".
-4. Add the **Wireless headphones**: the **impulse check** appears with the real numbers. Choose "The discount caught my eye", read the reply, then **Leave it and keep €149.00**. The "kept by pausing" total appears.
-5. Add the **Espresso machine**, choose "I'm bored, stressed or treating myself", then **Add it anyway**: the cart opens, the bar turns red, and checkout locks with a 10-second countdown. The item is tagged "Impulse add" and the timer asks how you are feeling. Tap a mood.
-6. **Refresh the page** while it counts down: cart, budget, timer and the kept total are all still there.
-7. When the timer ends the warning goes away and checkout unlocks. Remove the espresso machine instead and the bar goes back under budget.
-8. Press **Check out**: a simulated order confirmation with the total.
-9. Optional: scroll to "Check a price yourself" to add an item by hand or load your own CSV.
+1. Open the shop. The plan screen appears: pick **Christmas gifts**, keep the €200 budget, tick **Winter jacket** and **Bluetooth speaker**, press **Start shopping**.
+2. Point at the cards: verdict badges, change against last month, a 90-day price line, and "On your list" on the two planned items.
+3. Tap the **Espresso machine**. The product page shows it is "Not a deal", that the lowest price was €249 on 22 Sep during the end-of-summer clearance, and that 2 of 3 buyers bought it on impulse and regret it. Close it.
+4. Open the cart, tick **Demo speed**, close the cart.
+5. Add the **Winter jacket**: on the list, a real deal, within budget, so it goes straight in.
+6. Add the **5L air fryer**: the impulse check says it is not on your Christmas list. Choose "The discount caught my eye", then **Add it anyway**. Checkout locks with "Think again before you spend" and a countdown. Tap a mood.
+7. **Refresh the page** mid-countdown: plan, cart, budget and lock are all still there.
+8. Add the **Wireless headphones**: over budget and not a deal. Choose a reason, then **Leave it and keep €149.00**. The "kept by pausing" total appears.
+9. When the lock ends, press **Check out**: a simulated order confirmation with the total.
+
+The original over-budget rule still applies: if the cart total goes over the budget, a 10-minute cooling-off countdown locks checkout.
 
 ## Project layout
 
@@ -85,7 +90,9 @@ src/verdict.js     verdict rules (pure, tested)
 src/timer.js       cooling-off timer state machine (pure, tested)
 src/csv.js         CSV parser and price-history summary (pure, tested)
 src/budget.js      cart total and budget maths (pure, tested)
-src/impulse.js     impulse check rules and wording (pure, tested)
+src/impulse.js     impulse check rules, wish list matching and wording (pure, tested)
+src/history.js     lowest price and retail occasion for a date (pure, tested)
+src/reviews.js     fictional sample reviews and the buyer-feelings summary (tested)
 src/storage.js     localStorage wrapper
 src/app.js         DOM wiring (product grid, filters, cart, checkout)
 data/prices.csv    sample price history

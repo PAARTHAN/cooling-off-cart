@@ -20,17 +20,28 @@ export const MOODS = [
  * Should we stop and ask before adding this item?
  * Returns null (add straight away) or a trigger: "over" | "not" | "none".
  */
-export function pauseTrigger({ verdictKey, price, cartTotal, budget }) {
+export function pauseTrigger({ verdictKey, price, cartTotal, budget, offList = false }) {
   if (cartTotal + price > budget) return "over";
   if (verdictKey === "not") return "not";
   if (verdictKey === "none") return "none";
+  if (offList) return "offlist"; // the shopper wrote a list and this is not on it
   return null;
+}
+
+/** Is this product on the shopper's wish list? Matches on any word of 3+ letters. */
+export function onWishList(name, wishlist) {
+  const n = String(name).toLowerCase();
+  return (wishlist || []).some((w) => {
+    const words = String(w).toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 3);
+    return words.length > 0 && words.some((x) => n.includes(x));
+  });
 }
 
 const money = (n) => "€" + Number(n).toFixed(2);
 
 /** The honest fact we show at the top of the impulse check. */
-export function pauseFact({ trigger, price, price30, cartTotal, budget }) {
+export function pauseFact({ trigger, price, price30, cartTotal, budget, occasion }) {
+  if (trigger === "offlist") return `This is not on the list you made${occasion ? ` for ${occasion}` : ""}.`;
   if (trigger === "over") return `This takes your cart to ${money(cartTotal + price)}, which is ${money(cartTotal + price - budget)} over your ${money(budget)} budget.`;
   if (trigger === "not") {
     if (price30 != null && price > price30) return `It says sale, but it was ${money(price30)} a month ago. Today it costs ${money(price - price30)} more.`;
