@@ -3,6 +3,7 @@ import { tickTimer, initialTimer, remainingMs, isCheckoutLocked, showOverBudgetM
 import { parseCsv, summarise, BLACK_FRIDAY } from "./csv.js";
 import { cartTotal, budgetStatus } from "./budget.js";
 import { loadState, saveState } from "./storage.js";
+import { REASONS, MOODS, pauseTrigger, pauseFact, reflection, isImpulse, impulseSummary } from "./impulse.js";
 
 const $ = (id) => document.getElementById(id);
 const eur = (n) => "€" + Number(n).toFixed(2);
@@ -34,6 +35,7 @@ const state = {
   cart: Array.isArray(saved.cart) ? saved.cart.map((i) => ({ ...i, qty: i.qty > 0 ? i.qty : 1 })) : [], // {id, name, price, verdict, qty}
   timer: saved.timer && saved.timer.phase ? saved.timer : initialTimer(),
   customRows: Array.isArray(saved.customRows) ? saved.customRows : null, // rows from an uploaded CSV
+  kept: Number.isFinite(saved.kept) ? saved.kept : 0, // money not spent after an impulse check
 };
 let products = [];
 let sampleRows = [];
@@ -81,7 +83,7 @@ function sparkline(history, cls) {
     const px = x(t[i]), py = y(r.price);
     d += i === 0 ? `M${px},${py}` : `H${px}V${py}`;
   });
-  const color = { "v-real": "#0a7d45", "v-good": "#b57a00", "v-not": "#b3261e" }[cls] || "#666c78";
+  const color = { "v-real": "#7ad9a4", "v-good": "#dcb55e", "v-not": "#ff9b90" }[cls] || "#aaa7ba";
   const path = document.createElementNS(ns, "path");
   path.setAttribute("d", d);
   path.setAttribute("fill", "none");
@@ -106,7 +108,6 @@ function renderProducts() {
     const v = p.verdict, art = artFor(p.name);
     const card = el("article", "pcard");
     const img = el("div", "pimg", art.emoji);
-    img.style.background = art.bg;
     img.setAttribute("aria-hidden", "true");
     const badge = el("span", "verdict " + v.cls, v.label);
     img.append(badge);
@@ -130,7 +131,7 @@ function renderProducts() {
     const add = el("button", "btn", "Add to cart");
     add.type = "button";
     add.setAttribute("aria-label", `Add ${p.name} to cart`);
-    add.addEventListener("click", () => addToCart(p.name, p.bf, v.key));
+    add.addEventListener("click", () => requestAdd(p.name, p.bf, v.key, p.price30));
     body.append(add);
     card.append(img, body);
     box.append(card);
@@ -147,10 +148,56 @@ function toast(msg) {
   toastTimer = setTimeout(() => (t.hidden = true), 1800);
 }
 
-function addToCart(name, price, verdictKey) {
-  const existing = state.cart.find((i) => i.name === name && i.price === price && i.verdict === verdictKey);
+// Ask "why do you want this?" before adding anything risky: over budget, not a deal, or no history.
+function requestAdd(name, price, verdictKey, price30 = null) {
+  const total = cartTotal(state.cart);
+  const trigger = pauseTrigger({ verdictKey, price, cartTotal: total, budget: state.budget });
+  if (!trigger) return addToCart(name, price, verdictKey, false);
+  const body = $("pauseBody");
+  const close = () => ($("pause").hidden = true);
+  $("pauseTitle").textContent = `Pause. Do you want the ${name}, or the feeling of a bargain?`;
+  let factText = pauseFact({ trigger, price, price30, cartTotal: total, budget: state.budget });
+  if (trigger === "over" && verdictKey === "not") factText += " " + pauseFact({ trigger: "not", price, price30 });
+  const fact = el("p", "fact", factText);
+  const reasons = el("div", "reasons");
+  for (const r of REASONS) {
+    const b = el("button", null, r.label);
+    b.type = "button";
+    b.addEventListener("click", () => {
+      if (!isImpulse(r.key)) {
+        close();
+        return addToCart(name, price, verdictKey, false);
+      }
+      const leave = el("button", "btn", `Leave it and keep ${eur(price)}`);
+      leave.type = "button";
+      leave.addEventListener("click", () => {
+        state.kept += price;
+        persist();
+        close();
+        update();
+        toast(`Nice. You kept ${eur(price)} in your pocket.`);
+      });
+      const anyway = el("button", "btn ghost", "Add it anyway");
+      anyway.type = "button";
+      anyway.addEventListener("click", () => {
+        close();
+        addToCart(name, price, verdictKey, true);
+      });
+      const actions = el("div", "actions");
+      actions.append(leave, anyway);
+      body.replaceChildren(fact, el("p", "reflect", reflection(r.key)), actions);
+    });
+    reasons.append(b);
+  }
+  body.replaceChildren(fact, el("p", "ask", "Be honest with yourself. What is pulling you towards it?"), reasons);
+  $("pause").hidden = false;
+  reasons.firstChild.focus();
+}
+
+function addToCart(name, price, verdictKey, impulse = false) {
+  const existing = state.cart.find((i) => i.name === name && i.price === price && i.verdict === verdictKey && !!i.impulse === impulse);
   if (existing) existing.qty += 1;
-  else state.cart.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), name, price, verdict: verdictKey, qty: 1 });
+  else state.cart.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), name, price, verdict: verdictKey, qty: 1, impulse });
   order = null;
   update();
   persist();
@@ -162,6 +209,8 @@ function addToCart(name, price, verdictKey) {
 function changeQty(id, delta) {
   const it = state.cart.find((i) => i.id === id);
   if (!it) return;
+  // Taking out an impulse item, or anything while cooling off, counts as money kept.
+  if (delta < 0 && (it.impulse || state.timer.phase === "cooling")) state.kept += it.price;
   it.qty += delta;
   if (it.qty <= 0) state.cart = state.cart.filter((i) => i.id !== id);
   update();
@@ -202,6 +251,9 @@ function render(status, now) {
   pill.className = "pill" + (status.level === "ok" ? "" : " " + status.level);
   pill.textContent = locked ? `Cooling off ${clock}` : status.over ? `Over by ${eur(status.overBy)}` : `${eur(status.left)} left of ${eur(status.budget)}`;
 
+  $("kept").hidden = !(state.kept > 0);
+  $("kept").textContent = `💛 You have kept ${eur(state.kept)} by pausing`;
+
   // Budget meter
   $("total").textContent = eur(status.total);
   $("total2").textContent = eur(status.total);
@@ -224,12 +276,30 @@ function render(status, now) {
       t1.id = "overText";
       const t = el("div", "timer", clock);
       t.id = "timerClock";
-      lock.append(t1, t, el("div", "t2", "Still want everything? Ask yourself which item you would drop first."));
+      const imp = el("div", "impnote");
+      imp.id = "impNote";
+      const say = el("div", "moodsay", "");
+      const moods = el("div", "moods");
+      for (const m of MOODS) {
+        const b = el("button", null, `${m.emoji} ${m.label}`);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          for (const c of moods.children) c.classList.toggle("on", c === b);
+          say.textContent = m.say;
+        });
+        moods.append(b);
+      }
+      lock.append(t1, t, imp, el("div", "moodq", "While you wait: how are you feeling right now?"), moods, say);
       box.replaceChildren(lock);
+      $("impNote").textContent = "";
     } else {
       $("overText").textContent = overText;
       $("timerClock").textContent = clock;
     }
+    const imp = impulseSummary(state.cart);
+    $("impNote").textContent = imp.count
+      ? `${imp.count} item${imp.count > 1 ? "s" : ""} here ${imp.count > 1 ? "were" : "was"} an impulse add, worth ${eur(imp.total)}. Drop ${imp.count > 1 ? "them" : "it"} first?`
+      : "Which item would you drop first?";
   } else if (state.timer.phase === "done") {
     if (box.dataset.mode !== "done") {
       box.dataset.mode = "done";
@@ -259,9 +329,9 @@ function render(status, now) {
       const v = verdictByKey(i.verdict), art = artFor(i.name);
       const row = el("div", "citem");
       const img = el("div", "cimg", art.emoji);
-      img.style.background = art.bg;
       const mid = el("div");
       mid.append(el("div", "pname", i.name), el("span", "verdict " + v.cls, v.label));
+      if (i.impulse) mid.append(el("span", "tag-impulse", "Impulse add"));
       const right = el("div", "cright");
       right.append(el("div", "price", eur(i.price * i.qty)));
       const qty = el("div", "qty");
@@ -304,7 +374,12 @@ $("budgetPill").addEventListener("click", openCart);
 $("miniBar").addEventListener("click", openCart);
 $("closeCart").addEventListener("click", closeCart);
 $("scrim").addEventListener("click", closeCart);
-document.addEventListener("keydown", (e) => e.key === "Escape" && closeCart());
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (!$("pause").hidden) $("pause").hidden = true;
+  else closeCart();
+});
+$("pause").addEventListener("click", (e) => e.target === $("pause") && ($("pause").hidden = true));
 
 $("search").addEventListener("input", (e) => {
   query = e.target.value.trim().toLowerCase();
@@ -363,7 +438,7 @@ $("manualForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const p = manualProduct();
   if (p.bf == null || !(p.bf >= 0)) return;
-  addToCart($("mName").value.trim() || "Custom item", p.bf, getVerdict(p).key);
+  requestAdd($("mName").value.trim() || "Custom item", p.bf, getVerdict(p).key, p.price30);
   e.target.reset();
   previewManual();
 });

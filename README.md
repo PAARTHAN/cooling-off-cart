@@ -17,7 +17,8 @@ Built for Codex Community Night Dublin (27 Nov 2026). Theme: Black Friday. Track
 
 2. **Budget meter.** Set a budget and see the cart total, how much is left and the amount over, with a green / amber / red progress bar.
 3. **Cooling-off timer.** When the cart goes over budget a 10-minute countdown starts and checkout is locked until it ends. A demo-speed switch shortens it to 10 seconds. When the timer finishes the over-budget warning goes away and checkout unlocks. Dropping back under budget resets it.
-4. **Simulated checkout.** Shows a confirmation with the total. No payment is processed.
+4. **Impulse check.** Before adding anything that is not a deal, has no price history, or would push the cart over budget, the shop stops and asks why you want it: planned, the discount caught your eye, fear of it selling out, or mood. It shows the honest numbers, reflects your answer back, and offers "Leave it and keep €X". Impulse adds are tagged in the cart, the cooling-off screen asks how you are feeling and suggests what to drop first, and a running "kept by pausing" total rewards walking away.
+5. **Simulated checkout.** Shows a confirmation with the total. No payment is processed.
 
 The cart, budget, timer and any CSV you load are kept in `localStorage`, so they survive a refresh. Nothing leaves the browser: there is no backend, no tracking and no API key.
 
@@ -26,7 +27,7 @@ The cart, budget, timer and any CSV you load are kept in `localStorage`, so they
 Needs Node 20 or newer (only for the tests and the local server; the app itself has no dependencies and no build step).
 
 ```bash
-npm test     # 29 unit tests with node:test
+npm test     # 36 unit tests with node:test
 npm start    # serves the app on http://localhost:5173
 ```
 
@@ -67,13 +68,13 @@ The app starts with `data/prices.csv`, which holds **fictional sample prices** f
 
 1. Open the shop. Each product card shows a verdict badge, the change against last month, and a 90-day price line. Tap the **Not a deal** filter: the headphones are €149 today but were €129 a month ago.
 2. Open the cart (top right). The budget is €200. Tick **Demo speed**, then close the cart.
-3. Add the **Winter jacket** (€85, a real deal): the header shows "€115.00 left of €200.00".
-4. Add the **Bluetooth speaker** and **Running shoes**: the budget pill turns amber at €198.99.
-5. Add the **Espresso machine**: the cart opens by itself, the bar turns red, "Over budget by €297.99", and checkout locks with a 10-second countdown.
-6. **Refresh the page** while it counts down: cart, budget and timer are all still there.
-7. When the timer ends the warning goes away and checkout unlocks. Remove the espresso machine instead (it is "Not a deal") and the bar goes back under budget.
+3. Add the **Winter jacket** (€85, a real deal that fits the budget): it goes straight in and the header shows "€115.00 left of €200.00".
+4. Add the **Wireless headphones**: the **impulse check** appears with the real numbers. Choose "The discount caught my eye", read the reply, then **Leave it and keep €149.00**. The "kept by pausing" total appears.
+5. Add the **Espresso machine**, choose "I'm bored, stressed or treating myself", then **Add it anyway**: the cart opens, the bar turns red, and checkout locks with a 10-second countdown. The item is tagged "Impulse add" and the timer asks how you are feeling. Tap a mood.
+6. **Refresh the page** while it counts down: cart, budget, timer and the kept total are all still there.
+7. When the timer ends the warning goes away and checkout unlocks. Remove the espresso machine instead and the bar goes back under budget.
 8. Press **Check out**: a simulated order confirmation with the total.
-9. Optional: scroll to "Check a price yourself", add an item by hand with no history and show "No price history: check it yourself.", or load your own CSV.
+9. Optional: scroll to "Check a price yourself" to add an item by hand or load your own CSV.
 
 ## Project layout
 
@@ -84,6 +85,7 @@ src/verdict.js     verdict rules (pure, tested)
 src/timer.js       cooling-off timer state machine (pure, tested)
 src/csv.js         CSV parser and price-history summary (pure, tested)
 src/budget.js      cart total and budget maths (pure, tested)
+src/impulse.js     impulse check rules and wording (pure, tested)
 src/storage.js     localStorage wrapper
 src/app.js         DOM wiring (product grid, filters, cart, checkout)
 data/prices.csv    sample price history

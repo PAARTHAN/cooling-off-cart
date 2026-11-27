@@ -25,8 +25,9 @@
   <section class="hero">
     <div>
       <p class="eyebrow">Black Friday 2026</p>
-      <h1>Is that deal real?</h1>
+      <h1>Is that deal real, or is it <em>the sale talking</em>?</h1>
       <p>We compare today's price with the price 30 days ago and the 90-day low, so you can tell a real deal from a dressed-up one. Set a budget and we will make you pause before you blow it.</p>
+      <div id="kept" class="kept" hidden></div>
     </div>
     <div class="legend">
       <span class="verdict v-real">Real deal</span><span>at or below the 90-day low</span>
@@ -117,6 +118,13 @@
     <button id="clearBtn" class="link" type="button">Clear cart</button>
   </div>
 </aside>
+<div id="pause" class="modal" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
+  <div class="sheet">
+    <p class="kicker">Impulse check</p>
+    <h2 id="pauseTitle"></h2>
+    <div id="pauseBody"></div>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" hidden></div>
 <script type="module" src="src/app.js"></script>
 </body>
