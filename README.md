@@ -32,7 +32,7 @@ The cart, budget, timer and any CSV you load are kept in `localStorage`, so they
 
 ## Demo film
 
-`demo.html` is a 2-minute self-playing film: a 30-second three.js story (Adam buys in the sale, regrets it, and his friend Sam recommends the app) followed by a 90-second guided walkthrough that drives the real shop. The music and sound effects are synthesised in code, so there are no licensed samples. Open it from the "Watch the 2-minute demo" button in the shop. It uses its own storage, so it never touches your cart. A recording of it is in `media/demo.mp4`. three.js (MIT) is vendored in `vendor/`.
+`demo.html` is a 2-minute self-playing film: a 30-second three.js story (Adam buys in the sale, regrets it, and his friend Sam recommends the app) followed by a 90-second guided walkthrough that drives the real shop. The music and sound effects are synthesised in code and the narration is a generated voice (Kokoro, an open text-to-speech model), so there are no licensed samples or real people's recordings. Open it from the "Watch the 2-minute demo" button in the shop. It uses its own storage, so it never touches your cart. A recording of it is in `media/demo.mp4`. three.js (MIT) is vendored in `vendor/`.
 
 ## Setup
 
