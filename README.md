@@ -1,8 +1,10 @@
-# Cooling-Off Cart: Real Deal Meter
+# Cooling-Off Cart: the impulse-proof shop
 
 Built for Codex Community Night Dublin (27 Nov 2026). Theme: Black Friday. Track: **The Better Buy**.
 
-**Who it helps:** shoppers who want to know whether a Black Friday discount is real, and who tend to overspend during sales.
+Black Friday shops are designed to rush you: countdown clocks, red sale tags, "only 2 left". Cooling-Off Cart is a shop designed to do the opposite. You make a plan before you browse, and anything that is off your list, over your budget or bought on a mood gets a pause, the honest numbers and a few minutes to think. An honest price check on every product (is the "deal" actually cheaper than last month?) backs that up.
+
+**Who it helps:** shoppers who overspend on impulse during sales and regret it afterwards.
 
 ## What it does
 

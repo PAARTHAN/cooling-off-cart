@@ -227,3 +227,4 @@ footer { color:var(--muted); font-size:12px; padding-block:28px 100px; }
 details.data { margin-bottom:14px; }
 details.data summary { cursor:pointer; color:var(--ink); font-size:13px; }
 body { background:radial-gradient(1200px 500px at 80% -10%, #2a2350 0%, transparent 60%), var(--bg); background-attachment:fixed; }
+.legendhead { grid-column:1 / -1; font-weight:700; color:var(--ink); }
