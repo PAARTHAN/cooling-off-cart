@@ -30,6 +30,10 @@ Black Friday shops are designed to rush you: countdown clocks, red sale tags, "o
 
 The cart, budget, timer and any CSV you load are kept in `localStorage`, so they survive a refresh. Nothing leaves the browser: there is no backend, no tracking and no API key.
 
+## Demo film
+
+`demo.html` is a 2-minute self-playing film: a 30-second three.js story (Adam buys in the sale, regrets it, and his friend Sam recommends the app) followed by a 90-second guided walkthrough that drives the real shop. Open it from the "Watch the 2-minute demo" button in the shop. It uses its own storage, so it never touches your cart. three.js (MIT) is vendored in `vendor/`.
+
 ## Setup
 
 Needs Node 20 or newer (only for the tests and the local server; the app itself has no dependencies and no build step).

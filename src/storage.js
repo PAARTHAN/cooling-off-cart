@@ -1,5 +1,7 @@
 // Thin localStorage wrapper. Works (as a no-op) when storage is unavailable.
-const KEY = "cooling-off-cart:v1";
+// The demo film (demo.html) loads the shop with ?demo=1 and gets its own storage, so it never touches a real cart.
+const DEMO = typeof location !== "undefined" && /[?&]demo=1/.test(location.search);
+const KEY = DEMO ? "cooling-off-cart:demo" : "cooling-off-cart:v1";
 
 export function loadState() {
   try {

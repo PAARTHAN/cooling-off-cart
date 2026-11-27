@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cooling-Off Cart: the 2-minute demo</title>
+<style>
+  :root { --sand:#efe2c8; --cream:#fbf6ea; --ink:#1c2333; --sky:#cdeafa; --blue:#2a7fb8; --tang:#ff8126; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#0a1020; color:var(--cream); font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  #stage { position:fixed; inset:0; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #shop { position:absolute; left:0; top:0; width:100%; height:calc(100% - 96px); border:0; background:var(--sand); opacity:0; transition:opacity .8s ease; pointer-events:none; }
+  #shop.on { opacity:1; }
+  #cap { position:absolute; left:0; right:0; bottom:0; height:96px; display:flex; align-items:center; justify-content:center; text-align:center; padding:10px 24px; background:linear-gradient(180deg, rgba(10,16,32,0), rgba(10,16,32,.92) 40%); font-size:clamp(18px, 2.6vw, 30px); font-weight:700; line-height:1.25; text-shadow:0 2px 8px rgba(0,0,0,.6); z-index:5; }
+  #cap.app { background:var(--ink); }
+  #cap span { display:inline-block; animation:capin .45s ease both; }
+  #cap em { font-style:normal; color:var(--tang); }
+  @keyframes capin { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  #chapter { position:absolute; left:24px; top:20px; font-size:13px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--tang); z-index:5; text-shadow:0 1px 6px rgba(0,0,0,.6); }
+  #stage.app #chapter { top:auto; bottom:106px; background:var(--ink); padding:6px 14px; border-radius:999px; text-shadow:none; }
+  #bar { position:absolute; left:0; bottom:0; height:4px; background:var(--tang); width:0; z-index:6; }
+  #card { position:absolute; inset:0; display:grid; place-items:center; text-align:center; background:radial-gradient(circle at 50% 40%, #fbf6ea 0%, #efe2c8 60%, #cdeafa 100%); color:var(--ink); opacity:0; pointer-events:none; transition:opacity .9s ease; z-index:8; padding:24px; }
+  #card.on { opacity:1; pointer-events:auto; }
+  #card .logo { width:84px; height:84px; border-radius:22px; background:var(--tang); display:grid; place-items:center; font-size:46px; margin:0 auto 18px; animation:spin 6s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #card h1 { margin:0; font-size:clamp(34px, 6vw, 68px); letter-spacing:-.02em; }
+  #card h1 b { color:#b8480a; }
+  #card p { font-size:clamp(17px, 2.4vw, 26px); margin:12px 0 0; color:#4a4436; }
+  #card .links { margin-top:26px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  #card a, #card button { background:var(--tang); color:#1c0c00; border:0; border-radius:12px; padding:13px 20px; font:inherit; font-weight:700; font-size:17px; text-decoration:none; cursor:pointer; }
+  #card button { background:transparent; border:2px solid var(--blue); color:var(--blue); }
+  #card .links[hidden] { display:none; }
+  @media (prefers-reduced-motion: reduce) { #card .logo, #cap span { animation:none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <iframe id="shop" title="Cooling-Off Cart shop" tabindex="-1"></iframe>
+  <div id="chapter"></div>
+  <div id="cap"></div>
+  <div id="bar"></div>
+  <div id="card">
+    <div>
+      <div class="logo">❄</div>
+      <h1>Cooling-Off <b>Cart</b></h1>
+      <p id="cardLine">The impulse-proof shop</p>
+      <div class="links" id="cardLinks" hidden>
+        <a href="index.html">Open the shop</a>
+        <button id="replay" type="button">Watch again</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="vendor/three.min.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const STORY = 30, TOTAL = 120;
+  const cap = (html) => { $("cap").innerHTML = "<span>" + html + "</span>"; };
+  const chapter = (t) => { $("chapter").textContent = t; };
+
+  // ------------------------------------------------------------------ Part 1: the story (three.js)
+  const renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a1020);
+  scene.fog = new THREE.Fog(0x0a1020, 12, 34);
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 100);
+  function resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const amb = new THREE.AmbientLight(0x8fa6d8, 0.55);
+  const key = new THREE.DirectionalLight(0xffffff, 0.9);
+  key.position.set(4, 8, 6);
+  const glow = new THREE.PointLight(0xff3b30, 1.6, 14);
+  glow.position.set(0, 2.2, 1.2);
+  scene.add(amb, key, glow);
+
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.MeshStandardMaterial({ color: 0x16203f, roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  function person(bodyColor) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 1.5, 20), new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.7 }));
+    body.position.y = 0.75;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), new THREE.MeshStandardMaterial({ color: 0xf1d7b0, roughness: 0.8 }));
+    head.position.y = 1.95;
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0x1c2333 });
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeM), e2 = e1.clone();
+    e1.position.set(-0.15, 2.0, 0.38);
+    e2.position.set(0.15, 2.0, 0.38);
+    g.add(body, head, e1, e2);
+    g.userData.head = head;
+    return g;
+  }
+  const adam = person(0x2a7fb8);
+  scene.add(adam);
+  const phone = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.6, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  phone.position.set(0, 1.25, 0.62);
+  phone.rotation.x = -0.5;
+  adam.add(phone);
+  const sam = person(0xff8126);
+  sam.position.set(9, 0, 3.2);
+  sam.rotation.y = -0.5;
+  scene.add(sam);
+
+  function label(lines, { w = 512, h = 256, bg = "#e02b20", fg = "#fff", size = 84, radius = 36, font = "800" } = {}) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    x.fillStyle = bg;
+    x.beginPath();
+    x.moveTo(radius, 0); x.arcTo(w, 0, w, h, radius); x.arcTo(w, h, 0, h, radius); x.arcTo(0, h, 0, 0, radius); x.arcTo(0, 0, w, 0, radius);
+    x.fill();
+    x.fillStyle = fg;
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.font = `${font} ${size}px system-ui, sans-serif`;
+    const arr = [].concat(lines);
+    arr.forEach((l, i) => x.fillText(l, w / 2, h / 2 + (i - (arr.length - 1) / 2) * size * 1.15));
+    const tex = new THREE.CanvasTexture(c);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w / 256, h / 256), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
+    return m;
+  }
+  const tagTexts = ["SALE", "70% OFF", "ONLY 2 LEFT", "ENDS 02:14", "BUY NOW", "LAST CHANCE", "DEAL!", "-50%"];
+  const tags = tagTexts.map((t, i) => {
+    const m = label(t, { size: t.length > 8 ? 62 : 84 });
+    m.userData = { a: (i / tagTexts.length) * Math.PI * 2, r: 2.6 + (i % 3) * 0.7, y: 1.2 + (i % 4) * 0.75, s: 0.55 + (i % 3) * 0.12 };
+    scene.add(m);
+    return m;
+  });
+  const boxMat = new THREE.MeshStandardMaterial({ color: 0xb98a52, roughness: 0.9 });
+  const tapeMat = new THREE.MeshStandardMaterial({ color: 0xe9d7b0, roughness: 0.9 });
+  const parcels = Array.from({ length: 16 }, (_, i) => {
+    const s = 0.6 + ((i * 37) % 10) / 14;
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.8, s), boxMat));
+    const tape = new THREE.Mesh(new THREE.BoxGeometry(s * 1.01, s * 0.81, s * 0.16), tapeMat);
+    g.add(tape);
+    const ang = i * 2.4, rad = 2.1 + (i % 5) * 0.5;
+    g.userData = { x: Math.cos(ang) * rad, z: Math.sin(ang) * rad * 0.7 + 0.4, rest: s * 0.4 + (i > 10 ? 0.9 : 0), delay: i * 0.33, rot: i * 0.7 };
+    g.position.set(g.userData.x, 14, g.userData.z);
+    g.visible = false;
+    scene.add(g);
+    return g;
+  });
+  const receipt = label(["RECEIPT", "", "€448.00"], { w: 384, h: 640, bg: "#ffffff", fg: "#1c2333", size: 70, radius: 10 });
+  receipt.position.set(-3.1, 2.4, 1.2);
+  receipt.rotation.y = 0.35;
+  receipt.scale.set(0.001, 0.001, 0.001);
+  scene.add(receipt);
+  const espresso = label(["☕", "unopened"], { w: 384, h: 384, bg: "#c99a5e", fg: "#3a2a12", size: 64, radius: 12 });
+  espresso.position.set(3.3, 0.95, 3.0);
+  espresso.rotation.y = -0.4;
+  espresso.visible = false;
+  scene.add(espresso);
+  const alert = label(["Bank alert", "Balance low: €12.40"], { w: 640, h: 220, bg: "#1c2333", fg: "#ff9b90", size: 50, radius: 40 });
+  alert.position.set(2.6, 3.7, 1);
+  alert.scale.set(0.001, 0.001, 0.001);
+  scene.add(alert);
+  const bubble = label(["Try Cooling-Off Cart.", "It makes you stop and think."], { w: 820, h: 260, bg: "#fbf6ea", fg: "#1c2333", size: 54, radius: 60 });
+  bubble.position.set(1.6, 3.9, 1.2);
+  bubble.scale.set(0.001, 0.001, 0.001);
+  scene.add(bubble);
+
+  const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const span = (t, a, b) => ease((t - a) / (b - a));
+  const night = new THREE.Color(0x0a1020), grey = new THREE.Color(0x1a2233), warm = new THREE.Color(0x3a4f7a);
+
+  function storyFrame(t) {
+    // camera: slow push in, then drift
+    const push = span(t, 0, 8);
+    camera.position.set(Math.sin(t * 0.15) * 1.2, 2.6 + Math.sin(t * 0.3) * 0.1, 9.5 - push * 2.2 + span(t, 8, 15) * 2.4);
+    camera.lookAt(0, 1.6, 0);
+    // sale tags orbit, then scatter at the buy
+    const gone = span(t, 8, 9.2);
+    tags.forEach((m, i) => {
+      const u = m.userData, a = u.a + t * (0.5 + (i % 3) * 0.12);
+      const r = u.r + gone * 14;
+      m.position.set(Math.cos(a) * r, u.y + Math.sin(t * 2 + i) * 0.18, Math.sin(a) * r);
+      m.lookAt(camera.position);
+      const s = u.s * (1 + Math.sin(t * 5 + i) * 0.08) * span(t, 0.2 + i * 0.25, 1.2 + i * 0.25) * (1 - gone);
+      m.scale.setScalar(Math.max(0.001, s));
+    });
+    glow.intensity = (1.2 + Math.sin(t * 6) * 0.5) * (1 - span(t, 9, 14));
+    phone.material.color.setHSL(t < 8 ? 0.0 : 0.58, 0.9, 0.62 + Math.sin(t * 8) * 0.1);
+    // parcels rain down
+    parcels.forEach((g) => {
+      const u = g.userData, lt = t - 9 - u.delay * 0.55;
+      g.visible = lt > 0;
+      if (lt > 0) {
+        const y = Math.max(u.rest, 14 - 9 * lt * lt);
+        const landed = y === u.rest ? Math.max(0, 1 - (lt - Math.sqrt((14 - u.rest) / 9)) * 3) : 0;
+        g.position.y = y + Math.abs(Math.sin(landed * Math.PI)) * 0.25;
+        g.rotation.y = u.rot + (y > u.rest ? lt * 2 : 0);
+      }
+    });
+    receipt.scale.setScalar(Math.max(0.001, span(t, 11.5, 13) * 1.15 * (1 - span(t, 14.3, 15.2))));
+    receipt.position.y = 2.4 + Math.sin(t * 1.5) * 0.08;
+    // regret
+    const sad = span(t, 15, 17);
+    scene.background.copy(night).lerp(grey, sad).lerp(warm, span(t, 20.5, 24));
+    scene.fog.color.copy(scene.background);
+    amb.intensity = 0.55 - sad * 0.2 + span(t, 20.5, 24) * 0.6;
+    adam.userData.head.position.y = 1.95 - sad * 0.12 + span(t, 21.5, 23) * 0.12;
+    adam.userData.head.rotation.x = sad * 0.5 - span(t, 21.5, 23) * 0.5;
+    adam.rotation.y = span(t, 21.5, 23) * 0.6;
+    espresso.visible = t > 15.5;
+    espresso.material.opacity = span(t, 15.5, 16.5);
+    alert.scale.setScalar(Math.max(0.001, span(t, 17.5, 18.3) * (1 + Math.sin(t * 9) * 0.03) * (1 - span(t, 20, 20.8))));
+    alert.lookAt(camera.position);
+    // Sam arrives
+    sam.position.x = 9 - span(t, 20.5, 23) * 5.2;
+    sam.position.y = Math.abs(Math.sin(t * 7)) * 0.12 * (t > 20.5 && t < 23 ? 1 : 0);
+    bubble.scale.setScalar(Math.max(0.001, span(t, 23.2, 24) * 0.95));
+    bubble.lookAt(camera.position);
+    renderer.render(scene, camera);
+  }
+
+  const storyCaps = [
+    [0, "The story", "Black Friday. <em>Adam</em> is only browsing."],
+    [3.5, "The story", "SALE. 70% OFF. Only 2 left. <em>Ends in 2 hours.</em>"],
+    [8, "The story", "So he buys. And buys. And buys."],
+    [11.5, "The story", "<em>€448</em> later, it felt like winning."],
+    [15, "Three weeks later", "The espresso machine is still in its box."],
+    [18.5, "Three weeks later", "It was <em>€20 cheaper</em> a month before the sale."],
+    [20.5, "Then Sam shows up", "His friend <em>Sam</em> has seen this before."],
+    [23.5, "Then Sam shows up", "“Try Cooling-Off Cart. It makes you stop and think.”"],
+  ];
+
+  // ------------------------------------------------------------------ Part 2: the real shop, driven step by step
+  const shop = $("shop");
+  const doc = () => shop.contentDocument;
+  const q = (sel) => doc().querySelector(sel);
+  const byText = (sel, text) => [...doc().querySelectorAll(sel)].find((e) => e.textContent.includes(text));
+  function hit(el, then) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("demo-hit");
+    setTimeout(() => {
+      el.classList.remove("demo-hit");
+      el.click();
+      if (then) then();
+    }, 900);
+  }
+  const show = (el) => el && el.scrollIntoView({ behavior: "smooth", block: "center" });
+  const add = (name) => hit(q(`button[aria-label="Add ${name} to cart"]`));
+
+  // [seconds after the story ends, chapter, caption, action]
+  const steps = [
+    [0, "Meet the app", "Meet <em>Cooling-Off Cart</em>: the impulse-proof shop.", null],
+    [3.5, "1. Make a plan", "First, a plan. What is this budget <em>for</em>?", () => hit(byText("#occChips .chip", "Christmas gifts"))],
+    [7, "1. Make a plan", "What do you <em>actually</em> want to buy?", () => { hit(byText("#wishChips .chip", "Winter jacket")); setTimeout(() => hit(byText("#wishChips .chip", "Bluetooth speaker")), 1300); }],
+    [11, "1. Make a plan", "Add your hourly pay. Prices become <em>hours of your work</em>.", () => show(q("#hourly"))],
+    [14.5, "2. Honest prices", "Every product gets a verdict from <em>90 days of price history</em>.", () => hit(q("#planForm button[type=submit]"), () => setTimeout(() => show(q(".pcard:nth-child(3)")), 500))],
+    [19.5, "3. The full story", "Tap a product. This “deal” costs <em>19 h 56 min</em> of work.", () => hit(byText(".pcard .pname", "Espresso machine"))],
+    [24, "3. The full story", "Countdowns, low stock, fake was-prices: <em>pressure tactics, decoded</em>.", () => show(q("#detailBody .tactic:nth-of-type(2)") || q("#detailBody .tactic"))],
+    [28.5, "3. The full story", "Lowest price: <em>€249 in September</em>. Today costs €50 more.", () => show(q("#detailBody .chart"))],
+    [33, "3. The full story", "<em>2 of 3 buyers</em> bought it on impulse and regret it.", () => show(q("#detailBody .review"))],
+    [37.5, "4. Planned buys", "On the list, a real deal, in budget: <em>straight in the cart</em>.", () => { q("#closeDetail").click(); const d = q("#demoSpeed"); if (!d.checked) d.click(); add("Winter jacket"); }],
+    [42, "5. The impulse check", "Off-plan? It stops and asks: <em>why do you want this?</em>", () => add("Wireless noise-cancelling headphones")],
+    [47, "5. The impulse check", "It shows the real numbers, and what impulse buyers said.", () => hit(byText(".reasons button", "discount caught my eye"))],
+    [52, "5. The impulse check", "Walk away, and it counts what you kept: <em>€149</em>.", () => hit(q("#pauseBody .btn:not(.ghost)"), () => setTimeout(() => show(q("#kept")), 400))],
+    [57, "6. Think again", "Want an impulse buy anyway? Say why…", () => { add("5L air fryer"); setTimeout(() => hit(byText(".reasons button", "bored, stressed")), 2200); }],
+    [62.5, "6. Think again", "…and <em>checkout locks</em>. Five minutes to think again.", () => hit(q("#pauseBody .btn.ghost"))],
+    [67.5, "6. Think again", "A mood check-in while you wait. <em>Feelings, named.</em>", () => hit(byText(".moods button", "Afraid to miss out"))],
+    [73, "6. Think again", "Over budget? A 10-minute cooling-off timer does the same.", () => show(q("#items"))],
+    [77.5, "7. The recap", "Checkout ends with the truth: <em>planned vs impulse</em>, money kept, hours worked.", () => hit(q("#buyBtn"), () => setTimeout(() => show(q("#buyMsg .recap")), 500))],
+    [83, "7. The recap", "No tracking. No payments. Just a shop on <em>your</em> side.", () => show(q("#buyMsg .recapnote"))],
+  ];
+
+  // ------------------------------------------------------------------ Playback
+  let start = 0, timers = [], raf = 0, lastCap = -1;
+  function loadShop() {
+    try { localStorage.removeItem("cooling-off-cart:demo"); } catch {}
+    shop.src = "index.html?demo=1&t=" + Date.now();
+    shop.onload = () => {
+      const st = doc().createElement("style");
+      st.textContent = ".demo-hit{outline:4px solid #ff8126 !important;outline-offset:4px;box-shadow:0 0 0 10px rgba(255,129,38,.25) !important;transition:outline-offset .2s} html{scroll-behavior:smooth}";
+      doc().head.append(st);
+    };
+  }
+  function play() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    cancelAnimationFrame(raf);
+    $("card").classList.remove("on");
+    $("cardLinks").hidden = true;
+    $("cardLine").textContent = "The impulse-proof shop";
+    shop.classList.remove("on");
+    $("cap").classList.remove("app");
+    $("stage").classList.remove("app");
+    lastCap = -1;
+    loadShop();
+    start = performance.now();
+    const at = (sec, fn) => timers.push(setTimeout(fn, sec * 1000));
+    at(28, () => $("card").classList.add("on"));
+    at(STORY, () => { shop.classList.add("on"); $("cap").classList.add("app"); $("stage").classList.add("app"); });
+    at(STORY + 1.2, () => $("card").classList.remove("on"));
+    for (const [sec, ch, text, fn] of steps) at(STORY + sec, () => { chapter(ch); cap(text); if (fn) { try { fn(); } catch (e) { console.warn("demo step", e); } } });
+    at(STORY + 86.5, () => {
+      $("cardLine").textContent = "Buy what you planned. Pause on the rest.";
+      $("card").classList.add("on");
+      chapter("");
+      cap("Built for The Better Buy, Black Friday 2026.");
+    });
+    at(TOTAL, () => { $("cardLinks").hidden = false; });
+    loop();
+  }
+  function loop() {
+    const t = (performance.now() - start) / 1000;
+    $("bar").style.width = Math.min(100, (t / TOTAL) * 100) + "%";
+    if (t < STORY + 1.5) {
+      storyFrame(Math.min(t, STORY));
+      let idx = -1;
+      storyCaps.forEach((c, i) => { if (t >= c[0]) idx = i; });
+      if (idx !== lastCap && t < STORY) { lastCap = idx; chapter(storyCaps[idx][1]); cap(storyCaps[idx][2]); }
+    }
+    if (t < TOTAL + 1) raf = requestAnimationFrame(loop);
+  }
+  $("replay").addEventListener("click", play);
+  play();
+})();
+</script>
+</body>
+</html>
