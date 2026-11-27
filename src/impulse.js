@@ -27,13 +27,13 @@ export function pauseTrigger({ verdictKey, price, cartTotal, budget }) {
   return null;
 }
 
-const eur = (n) => "€" + Number(n).toFixed(2);
+const money = (n) => "€" + Number(n).toFixed(2);
 
 /** The honest fact we show at the top of the impulse check. */
 export function pauseFact({ trigger, price, price30, cartTotal, budget }) {
-  if (trigger === "over") return `This takes your cart to ${eur(cartTotal + price)}, which is ${eur(cartTotal + price - budget)} over your ${eur(budget)} budget.`;
+  if (trigger === "over") return `This takes your cart to ${money(cartTotal + price)}, which is ${money(cartTotal + price - budget)} over your ${money(budget)} budget.`;
   if (trigger === "not") {
-    if (price30 != null && price > price30) return `It says sale, but it was ${eur(price30)} a month ago. Today it costs ${eur(price - price30)} more.`;
+    if (price30 != null && price > price30) return `It says sale, but it was ${money(price30)} a month ago. Today it costs ${money(price - price30)} more.`;
     return "It says sale, but the price is the same as a month ago. There is no discount here.";
   }
   return "We have no price history for this, so we cannot tell you if the discount is real.";
