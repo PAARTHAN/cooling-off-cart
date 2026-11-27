@@ -71,3 +71,24 @@ export function impulseSummary(cart) {
     total: Math.round(items.reduce((s, i) => s + i.price * (i.qty || 1), 0) * 100) / 100,
   };
 }
+
+/** Regret forecast from a review summary: what happened to people who bought this on impulse. */
+export function regretForecast(sum) {
+  if (!sum || !sum.impulse || !sum.regret) return "";
+  return `${sum.regret} of ${sum.impulse} buyers who bought this on impulse say they regret it.`;
+}
+
+/** End-of-session recap for a cart of {price, qty, impulse}. */
+export function sessionRecap(cart, kept = 0) {
+  const sum = (list) => Math.round(list.reduce((s, i) => s + i.price * (i.qty || 1), 0) * 100) / 100;
+  const items = cart || [];
+  const impulse = sum(items.filter((i) => i.impulse));
+  const total = sum(items);
+  return {
+    total,
+    impulse,
+    planned: Math.round((total - impulse) * 100) / 100,
+    impulsePct: total > 0 ? Math.round((impulse / total) * 100) : 0,
+    kept: Math.round(kept * 100) / 100,
+  };
+}

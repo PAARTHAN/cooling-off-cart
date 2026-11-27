@@ -1,9 +1,10 @@
 import { getVerdict, VERDICTS } from "./verdict.js";
 import { tickTimer, initialTimer, showOverBudgetMessage, formatClock, durationMs, startImpulseLock, impulseRemainingMs, impulseLockMs, totalLockMs } from "./timer.js";
 import { parseCsv, summarise, BLACK_FRIDAY } from "./csv.js";
-import { cartTotal, budgetStatus } from "./budget.js";
+import { cartTotal, budgetStatus, workTime } from "./budget.js";
 import { loadState, saveState } from "./storage.js";
-import { REASONS, MOODS, pauseTrigger, pauseFact, reflection, isImpulse, impulseSummary, onWishList } from "./impulse.js";
+import { REASONS, MOODS, pauseTrigger, pauseFact, reflection, isImpulse, impulseSummary, onWishList, regretForecast, sessionRecap } from "./impulse.js";
+import { tacticsFor } from "./pressure.js";
 import { lowestPoint, formatDate, occasionFor } from "./history.js";
 import { SAMPLE_REVIEWS, FEELINGS, reviewSummary } from "./reviews.js";
 
@@ -39,6 +40,7 @@ const state = {
   customRows: Array.isArray(saved.customRows) ? saved.customRows : null, // rows from an uploaded CSV
   kept: Number.isFinite(saved.kept) ? saved.kept : 0, // money not spent after an impulse check
   impulseLockEndsAt: Number.isFinite(saved.impulseLockEndsAt) ? saved.impulseLockEndsAt : null, // "think again" lock
+  mood: typeof saved.mood === "string" ? saved.mood : null,
   plan: saved.plan && Array.isArray(saved.plan.wishlist) ? saved.plan : { occasion: "", wishlist: [], set: false },
 };
 let products = [];
@@ -52,6 +54,8 @@ const cartCount = () => state.cart.reduce((n, i) => n + i.qty, 0);
 const lockMs = (now) => totalLockMs(state.timer, state.impulseLockEndsAt, now);
 const isLocked = () => lockMs(Date.now()) > 0;
 const listed = (name) => onWishList(name, state.plan.wishlist);
+const work = (price) => workTime(price, state.plan.hourly);
+// state.mood: last mood picked on the lock screen, shown in the recap
 
 // ---- Products ----
 function setProducts() {
@@ -134,6 +138,9 @@ function renderProducts() {
     prices.append(el("span", "price", eur(p.bf)));
     if (p.price30 != null && p.bf < p.price30) prices.append(el("span", "was", eur(p.price30)));
     body.append(prices);
+    if (work(p.bf)) body.append(el("div", "work", `⏱ ${work(p.bf)} of your work`));
+    const tactics = tacticsFor(p.name, v.key);
+    if (tactics.length) body.append(el("span", "pressure", `${tactics.map((t) => t.icon).join(" ")} ${tactics.length} pressure tactic${tactics.length > 1 ? "s" : ""}`));
     const why = el("div", "why");
     why.append(el("b", null, v.label + ": "), v.text.split(": ").slice(1).join(": "));
     body.append(why);
@@ -178,6 +185,9 @@ function requestAdd(name, price, verdictKey, price30 = null) {
   if (trigger !== "offlist" && offList) factText += " " + pauseFact({ trigger: "offlist", occasion: state.plan.occasion });
   if (trigger === "over" && verdictKey === "not") factText += " " + pauseFact({ trigger: "not", price, price30 });
   const fact = el("p", "fact", factText);
+  const forecastText = [regretForecast(reviewSummary(SAMPLE_REVIEWS[name])), work(price) ? `It would cost you ${work(price)} of work.` : ""].filter(Boolean).join(" ");
+  const forecast = el("p", "forecast", forecastText);
+  forecast.hidden = !forecastText;
   const reasons = el("div", "reasons");
   for (const r of REASONS) {
     const b = el("button", null, r.label);
@@ -204,11 +214,11 @@ function requestAdd(name, price, verdictKey, price30 = null) {
       });
       const actions = el("div", "actions");
       actions.append(leave, anyway);
-      body.replaceChildren(fact, el("p", "reflect", reflection(r.key)), actions);
+      body.replaceChildren(fact, forecast, el("p", "reflect", reflection(r.key)), actions);
     });
     reasons.append(b);
   }
-  body.replaceChildren(fact, el("p", "ask", "Be honest with yourself. What is pulling you towards it?"), reasons);
+  body.replaceChildren(fact, forecast, el("p", "ask", "Be honest with yourself. What is pulling you towards it?"), reasons);
   $("pause").hidden = false;
   reasons.firstChild.focus();
 }
@@ -283,6 +293,7 @@ function render(status, now) {
   // Budget meter
   $("total").textContent = eur(status.total);
   $("total2").textContent = eur(status.total);
+  $("totalWork").textContent = work(status.total) && status.total > 0 ? `That is ${work(status.total)} of your work` : "";
   const fill = $("meterFill");
   fill.style.width = status.pct + "%";
   fill.className = status.level === "ok" ? "" : status.level;
@@ -315,6 +326,8 @@ function render(status, now) {
         b.addEventListener("click", () => {
           for (const c of moods.children) c.classList.toggle("on", c === b);
           say.textContent = m.say;
+          state.mood = m.label;
+          persist();
         });
         moods.append(b);
       }
@@ -345,7 +358,20 @@ function render(status, now) {
   msg.hidden = !order;
   if (order && msg.dataset.id !== order.id) {
     msg.dataset.id = order.id;
-    msg.replaceChildren(el("b", null, "Order confirmed"), `Order ${order.id}: ${order.count} item${order.count > 1 ? "s" : ""}, total ${eur(order.total)}. This is a simulation and no payment was taken.`);
+    const r = order.recap;
+    const grid = el("div", "recap");
+    const cells = [["Planned spend", eur(r.planned)], ["Impulse spend", `${eur(r.impulse)} (${r.impulsePct}%)`], ["Kept by pausing", eur(r.kept)]];
+    if (order.work) cells.push(["Cost in your work", order.work]);
+    if (order.mood) cells.push(["You said you felt", order.mood]);
+    for (const [k, val] of cells) {
+      const c = el("div");
+      c.append(el("span", null, k), el("b", null, val));
+      grid.append(c);
+    }
+    const note = r.impulse > 0
+      ? `${r.impulsePct}% of this order was unplanned. Next time, try leaving the impulse items for a day.`
+      : r.kept > 0 ? `Everything here was planned, and you walked away from ${eur(r.kept)} of impulse buys. Well done.` : "Everything here was planned. That is how to do a sale.";
+    msg.replaceChildren(el("b", null, "Order confirmed"), `Order ${order.id}: ${order.count} item${order.count > 1 ? "s" : ""}, total ${eur(order.total)}. This is a simulation and no payment was taken.`, grid, el("p", "recapnote", note));
   }
 
   // Items: rebuild rows only when the cart changes, so taps are never lost
@@ -453,7 +479,8 @@ $("clearBtn").addEventListener("click", () => {
 
 $("buyBtn").addEventListener("click", () => {
   if (!state.cart.length || isLocked()) return;
-  order = { id: "CC-" + String(Date.now()).slice(-6), total: cartTotal(state.cart), count: cartCount() };
+  order = { id: "CC-" + String(Date.now()).slice(-6), total: cartTotal(state.cart), count: cartCount(), recap: sessionRecap(state.cart, state.kept), work: work(cartTotal(state.cart)), mood: state.mood };
+  state.mood = null;
   state.cart = [];
   update();
   persist();
@@ -519,6 +546,7 @@ function renderPlanChips() {
 function openPlan() {
   $("occasion").value = state.plan.occasion;
   $("planBudget").value = state.budget;
+  $("hourly").value = state.plan.set ? state.plan.hourly || "" : 15;
   renderPlanChips();
   $("plan").hidden = false;
 }
@@ -541,6 +569,7 @@ $("planForm").addEventListener("submit", (e) => {
   addWish();
   state.plan.occasion = $("occasion").value.trim();
   state.plan.set = true;
+  state.plan.hourly = Math.max(0, Number($("hourly").value) || 0);
   state.budget = Math.max(0, Number($("planBudget").value) || 0);
   $("budget").value = state.budget;
   $("plan").hidden = true;
@@ -601,6 +630,7 @@ function openDetail(p) {
   if (p.price30 != null && p.bf < p.price30) prices.append(el("span", "was", eur(p.price30)));
   prices.append(el("span", "verdict " + v.cls, v.label));
   info.append(prices, el("div", "why", v.text));
+  if (work(p.bf)) info.append(el("div", "work", `⏱ ${work(p.bf)} of your work to pay for it`));
   if (listed(p.name)) info.append(el("div", "why", "✓ This is on your list."));
   const add = el("button", "btn big", "Add to cart");
   add.type = "button";
@@ -663,7 +693,19 @@ function openDetail(p) {
     feelSec.append(el("p", "muted", "Sample reviews written for this demo."));
   } else feelSec.append(el("p", "muted", "No reviews yet for this product."));
 
-  body.replaceChildren(grid, priceSec, feelSec);
+  const tactics = tacticsFor(p.name, v.key);
+  const pressSec = el("section", "dsec");
+  pressSec.append(el("h3", null, "Sale pressure on this product"));
+  if (!tactics.length) pressSec.append(el("p", "muted", "None spotted. No clock, no low-stock warning, no inflated was-price."));
+  for (const t of tactics) {
+    const row = el("div", "tactic");
+    const hype = el("div", "hype");
+    hype.append(el("s", null, t.hype), document.createTextNode("  " + t.label));
+    row.append(el("span", "ticon", t.icon), hype, el("div", "truth", t.truth));
+    pressSec.append(row);
+  }
+  if (tactics.length) pressSec.append(el("p", "muted", "Sample tactics for this demo, shown the way a typical sale page would use them."));
+  body.replaceChildren(grid, pressSec, priceSec, feelSec);
   $("detail").hidden = false;
   $("detail").scrollTop = 0;
 }

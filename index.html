@@ -41,6 +41,7 @@
     </div>
   </section>
 
+  <h2 class="shelf">Today's offers <span>tap a product for the full story</span></h2>
   <div class="toolbar">
     <div class="chips" id="filters" role="group" aria-label="Filter by verdict">
       <button class="chip on" data-f="all" type="button">All</button>
@@ -104,6 +105,7 @@
   <div class="dfoot">
     <label class="toggle"><input id="demoSpeed" type="checkbox"> Demo speed: cooling-off lasts 10 seconds, not 10 minutes</label>
     <div class="sumrow"><span>Total</span><b id="total2">€0.00</b></div>
+    <div class="workrow" id="totalWork"></div>
     <button id="buyBtn" class="btn big" disabled>Check out</button>
     <button id="clearBtn" class="link" type="button">Clear cart</button>
   </div>
@@ -124,6 +126,8 @@
     <div class="chips wrapchips" id="occChips"></div>
     <label for="planBudget">Your budget (€)</label>
     <input id="planBudget" type="number" inputmode="decimal" min="0" step="1">
+    <label for="hourly">Your take-home pay per hour (€). We use it to show prices as hours of your work.</label>
+    <input id="hourly" type="number" inputmode="decimal" min="0" step="0.5" placeholder="e.g. 15">
     <label for="wishInput">What do you actually want to buy?</label>
     <div class="chips wrapchips" id="wishChips"></div>
     <div class="addrow">

@@ -20,3 +20,12 @@ export function budgetStatus(total, budget) {
     level: over ? "over" : pct > 80 ? "warn" : "ok",
   };
 }
+
+/** What a price costs in working time, e.g. "9 h 20 min". Returns "" without a valid hourly pay. */
+export function workTime(price, hourly) {
+  if (!(hourly > 0) || !(price >= 0)) return "";
+  const mins = Math.round((price / hourly) * 60);
+  const h = Math.floor(mins / 60), m = mins % 60;
+  if (h === 0) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}

@@ -23,7 +23,10 @@ Black Friday shops are designed to rush you: countdown clocks, red sale tags, "o
 5. **Impulse check.** Before adding anything that is off your list, not a deal, has no price history, or would push the cart over budget, the shop stops and asks why you want it: planned, the discount caught your eye, fear of it selling out, or mood. It shows the honest numbers, reflects your answer back, and offers "Leave it and keep €X".
 6. **Think-again lock.** If you add an impulse item anyway, checkout locks for 5 minutes (10 seconds at demo speed) with "Think again before you spend". The lock screen asks how you are feeling and points at the impulse items as the first thing to drop. A running "kept by pausing" total rewards walking away.
 7. **Product pages.** Tap a product for its price chart, the lowest price on record with the date and the retail occasion it fell in (for example "the end-of-summer clearance"), and how buyers felt afterwards: planned, impulse and glad, or impulse and regret, with reviews. The reviews are fictional samples and are labelled as such.
-8. **Simulated checkout.** Shows a confirmation with the total. No payment is processed.
+8. **Hours of work.** Tell the plan your take-home pay per hour and every price also reads as working time ("19 h 56 min of your work"), on cards, product pages, the impulse check and the cart total.
+9. **Regret forecast.** The impulse check quotes what happened to earlier impulse buyers of the same product ("2 of 2 buyers who bought this on impulse say they regret it").
+10. **Sale-pressure labels.** Cards flag how many pressure tactics a product's sale uses, and the product page decodes each one: countdown clocks, low-stock warnings, crowd pressure, inflated was-prices, spend-more nudges. The per-product tactics are fictional sample data.
+11. **Simulated checkout with a recap.** Shows a confirmation with the total, then planned spend against impulse spend, money kept by pausing, the cost in hours of work and how you said you felt. No payment is processed.
 
 The cart, budget, timer and any CSV you load are kept in `localStorage`, so they survive a refresh. Nothing leaves the browser: there is no backend, no tracking and no API key.
 
@@ -32,7 +35,7 @@ The cart, budget, timer and any CSV you load are kept in `localStorage`, so they
 Needs Node 20 or newer (only for the tests and the local server; the app itself has no dependencies and no build step).
 
 ```bash
-npm test     # 43 unit tests with node:test
+npm test     # 47 unit tests with node:test
 npm start    # serves the app on http://localhost:5173
 ```
 
@@ -73,13 +76,13 @@ The app starts with `data/prices.csv`, which holds **fictional sample prices** f
 
 1. Open the shop. The plan screen appears: pick **Christmas gifts**, keep the €200 budget, tick **Winter jacket** and **Bluetooth speaker**, press **Start shopping**.
 2. Point at the cards: verdict badges, change against last month, a 90-day price line, and "On your list" on the two planned items.
-3. Tap the **Espresso machine**. The product page shows it is "Not a deal", that the lowest price was €249 on 22 Sep during the end-of-summer clearance, and that 2 of 3 buyers bought it on impulse and regret it. Close it.
+3. Tap the **Espresso machine**. The product page shows it would cost 19 h 56 min of work, decodes three pressure tactics, shows it is "Not a deal", that the lowest price was €249 on 22 Sep during the end-of-summer clearance, and that 2 of 3 buyers bought it on impulse and regret it. Close it.
 4. Open the cart, tick **Demo speed**, close the cart.
 5. Add the **Winter jacket**: on the list, a real deal, within budget, so it goes straight in.
 6. Add the **5L air fryer**: the impulse check says it is not on your Christmas list. Choose "The discount caught my eye", then **Add it anyway**. Checkout locks with "Think again before you spend" and a countdown. Tap a mood.
 7. **Refresh the page** mid-countdown: plan, cart, budget and lock are all still there.
 8. Add the **Wireless headphones**: over budget and not a deal. Choose a reason, then **Leave it and keep €149.00**. The "kept by pausing" total appears.
-9. When the lock ends, press **Check out**: a simulated order confirmation with the total.
+9. When the lock ends, press **Check out**: a simulated order confirmation with a recap of planned against impulse spend, money kept, hours of work and your mood.
 
 The original over-budget rule still applies: if the cart total goes over the budget, a 10-minute cooling-off countdown locks checkout.
 
@@ -94,6 +97,7 @@ src/csv.js         CSV parser and price-history summary (pure, tested)
 src/budget.js      cart total and budget maths (pure, tested)
 src/impulse.js     impulse check rules, wish list matching and wording (pure, tested)
 src/history.js     lowest price and retail occasion for a date (pure, tested)
+src/pressure.js    sale-pressure tactics and sample data (tested)
 src/reviews.js     fictional sample reviews and the buyer-feelings summary (tested)
 src/storage.js     localStorage wrapper
 src/app.js         DOM wiring (product grid, filters, cart, checkout)
