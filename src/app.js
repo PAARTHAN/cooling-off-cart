@@ -94,7 +94,7 @@ function sparkline(history, cls) {
     const px = x(t[i]), py = y(r.price);
     d += i === 0 ? `M${px},${py}` : `H${px}V${py}`;
   });
-  const color = { "v-real": "#7ad9a4", "v-good": "#f2d08a", "v-not": "#ff9b90" }[cls] || "#aaa7ba";
+  const color = { "v-real": "#0a6e3d", "v-good": "#b57a00", "v-not": "#ad241c" }[cls] || "#6a6252";
   const path = document.createElementNS(ns, "path");
   path.setAttribute("d", d);
   path.setAttribute("fill", "none");
@@ -606,11 +606,11 @@ function bigChart(history, low) {
   }
   let d = "";
   history.forEach((r, i) => (d += i === 0 ? `M${x(t[i])},${y(r.price)}` : `H${x(t[i])}V${y(r.price)}`));
-  svg.append(mk("path", { d, fill: "none", stroke: "#e2cfa8", "stroke-width": 2.5, "stroke-linejoin": "round" }));
-  history.forEach((r, i) => svg.append(mk("circle", { cx: x(t[i]), cy: y(r.price), r: 3, fill: "#e2cfa8" })));
-  if (low) svg.append(mk("circle", { cx: x(Date.parse(low.date)), cy: y(low.price), r: 6, fill: "#ff8b3d", stroke: "#060d1f", "stroke-width": 2 }));
+  svg.append(mk("path", { d, fill: "none", stroke: "#2a7fb8", "stroke-width": 2.5, "stroke-linejoin": "round" }));
+  history.forEach((r, i) => svg.append(mk("circle", { cx: x(t[i]), cy: y(r.price), r: 3, fill: "#2a7fb8" })));
+  if (low) svg.append(mk("circle", { cx: x(Date.parse(low.date)), cy: y(low.price), r: 6, fill: "#ff8126", stroke: "#fbf6ea", "stroke-width": 2 }));
   const last = history.length - 1;
-  svg.append(mk("circle", { cx: x(t[last]), cy: y(v[last]), r: 5, fill: "#f5ecdc", stroke: "#060d1f", "stroke-width": 2 }));
+  svg.append(mk("circle", { cx: x(t[last]), cy: y(v[last]), r: 5, fill: "#1c2333", stroke: "#fbf6ea", "stroke-width": 2 }));
   svg.append(mk("text", { x: L, y: H - 8, "font-size": 11, fill: "currentColor" }, formatDate(history[0].date)));
   svg.append(mk("text", { x: W - R, y: H - 8, "text-anchor": "end", "font-size": 11, fill: "currentColor" }, formatDate(history[last].date) + " (today)"));
   return svg;
