@@ -94,7 +94,7 @@ function sparkline(history, cls) {
     const px = x(t[i]), py = y(r.price);
     d += i === 0 ? `M${px},${py}` : `H${px}V${py}`;
   });
-  const color = { "v-real": "#7ad9a4", "v-good": "#dcb55e", "v-not": "#ff9b90" }[cls] || "#aaa7ba";
+  const color = { "v-real": "#7ad9a4", "v-good": "#f2d08a", "v-not": "#ff9b90" }[cls] || "#aaa7ba";
   const path = document.createElementNS(ns, "path");
   path.setAttribute("d", d);
   path.setAttribute("fill", "none");
@@ -282,7 +282,12 @@ function render(status, now) {
   const count = cartCount();
 
   // Header
-  $("cartCount").textContent = count;
+  if ($("cartCount").textContent !== String(count)) {
+    $("cartCount").textContent = count;
+    $("cartCount").classList.remove("bump");
+    void $("cartCount").offsetWidth; // restart the bump animation
+    $("cartCount").classList.add("bump");
+  }
   const pill = $("budgetPill");
   pill.className = "pill" + (status.level === "ok" ? "" : " " + status.level);
   pill.textContent = locked ? `${thinkOnly ? "Think again" : "Cooling off"} ${clock}` : status.over ? `Over by ${eur(status.overBy)}` : `${eur(status.left)} left of ${eur(status.budget)}`;
@@ -601,11 +606,11 @@ function bigChart(history, low) {
   }
   let d = "";
   history.forEach((r, i) => (d += i === 0 ? `M${x(t[i])},${y(r.price)}` : `H${x(t[i])}V${y(r.price)}`));
-  svg.append(mk("path", { d, fill: "none", stroke: "#8e7cab", "stroke-width": 2.5, "stroke-linejoin": "round" }));
-  history.forEach((r, i) => svg.append(mk("circle", { cx: x(t[i]), cy: y(r.price), r: 3, fill: "#8e7cab" })));
-  if (low) svg.append(mk("circle", { cx: x(Date.parse(low.date)), cy: y(low.price), r: 6, fill: "#dcb55e", stroke: "#080d22", "stroke-width": 2 }));
+  svg.append(mk("path", { d, fill: "none", stroke: "#e2cfa8", "stroke-width": 2.5, "stroke-linejoin": "round" }));
+  history.forEach((r, i) => svg.append(mk("circle", { cx: x(t[i]), cy: y(r.price), r: 3, fill: "#e2cfa8" })));
+  if (low) svg.append(mk("circle", { cx: x(Date.parse(low.date)), cy: y(low.price), r: 6, fill: "#ff8b3d", stroke: "#060d1f", "stroke-width": 2 }));
   const last = history.length - 1;
-  svg.append(mk("circle", { cx: x(t[last]), cy: y(v[last]), r: 5, fill: "#f3efe6", stroke: "#080d22", "stroke-width": 2 }));
+  svg.append(mk("circle", { cx: x(t[last]), cy: y(v[last]), r: 5, fill: "#f5ecdc", stroke: "#060d1f", "stroke-width": 2 }));
   svg.append(mk("text", { x: L, y: H - 8, "font-size": 11, fill: "currentColor" }, formatDate(history[0].date)));
   svg.append(mk("text", { x: W - R, y: H - 8, "text-anchor": "end", "font-size": 11, fill: "currentColor" }, formatDate(history[last].date) + " (today)"));
   return svg;
